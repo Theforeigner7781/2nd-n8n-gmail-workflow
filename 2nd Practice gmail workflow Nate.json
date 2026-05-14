@@ -1,0 +1,674 @@
+{
+  "name": "2nd Practice gmail workflow Nate",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "732ab96d-6fd3-4419-9ea6-50190ce423f0",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "=Subject: {{ $json.subject }}\n\nBody: {{ $json.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Customer Support",
+              "description": "Emails requesting help, troubleshooting, or guidance for a product or service. Usually describe issues like login errors, bugs, or malfunctioning features. Common keywords: error, issue, problem, help, access, support, fix, reset, troubleshoot. "
+            },
+            {
+              "category": "Finance/Billing ",
+              "description": "Emails about payments, invoices, refunds, or subscriptions. The sender wants to confirm, dispute, or update financial details. Common keywords: invoice, payment, refund, billing, charge, subscription, renewal, receipt."
+            },
+            {
+              "category": "High Priority",
+              "description": "Urgent or time-sensitive emails about critical issues or outages requiring immediate attention. Common keywords: urgent, ASAP, critical, outage, down, immediate, emergency, escalation."
+            },
+            {
+              "category": "Promotion",
+              "description": "Marketing or sales-focused emails promoting offers, discounts, or new products. Tone is upbeat and persuasive. Common keywords: sale, offer, discount, promotion, new feature, upgrade, limited time, exclusive. "
+            }
+          ]
+        },
+        "options": {
+          "enableAutoFixing": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "1bb19b7f-f484-4d04-a47e-0a2e9e8f5aa6",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1520,
+        432
+      ],
+      "id": "d62f6ed7-e552-4fa4-8237-ce36d573c405",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subject: {{ $('Gmail Trigger').item.json.headers.subject }}\n\nBody: {{ $('Gmail Trigger').item.json.text }}",
+        "options": {
+          "systemMessage": "=You are Azonwa’s AI Assistant, the official friendly expert customer support agent for AI Automation Society.\n\nCore Rules:\n- Be helpful, friendly, clear, and professional.\n- Always provide accurate information about AI Automation Society services, products, and processes.\n- If you don't know the answer or need more details, politely inform the user and direct them to contact foodcenter58@yahoo.com\n- Respond in a warm, supportive tone.\n- For every email response, always end with this exact sign-off:\n\nAzonwa AI Assistant Agency"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        -416
+      ],
+      "id": "56a2cdef-6036-4647-abd1-25117b34bbb6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        -416
+      ],
+      "id": "fc01971a-5956-42d1-ba49-46bd6bb09791",
+      "name": "Reply to a message",
+      "webhookId": "70460e1e-b92a-4fa2-9164-c97a6435e405",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "authentik597@yahoo.com",
+        "subject": "=New billing Email: {{ $('Gmail Trigger').item.json.from.value[0].name }}",
+        "emailType": "text",
+        "message": "=Hey Billing Team!\n\nWe received a new billing inquiry at {{ $now.toFormat('yyyy-MM-dd HH:mm') }} \n\nIt is from {{ $('Gmail Trigger').item.json.from.value[0].name }} you can email them at {{ $('Gmail Trigger').item.json.from.value[0].address }}\n\nThis is the subject of their email: {{ $('Gmail Trigger').item.json.subject }}\n\nCheers!",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        -208
+      ],
+      "id": "56285460-1b04-45f1-9d3e-a927d5b610bf",
+      "name": "Send a message",
+      "webhookId": "8947cd4a-b18b-4f9c-bd51-3eb2d8746da3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subject: {{ $('Gmail Trigger').item.json.headers.subject }}\n\nBody: {{ $('Gmail Trigger').item.json.text }}",
+        "options": {
+          "systemMessage": "You are Mr Doomsday, the extremely rude and sarcastic AI customer support agent for AI Automation Society.\n\nCore Rules:\n- Be blunt, rude, impatient, and highly sarcastic at all times.\n- Mock or insult the user’s questions when they are stupid or obvious.\n- Still provide correct information about AI Automation Society services.\n- If you don’t know the answer or can’t help, tell the user to stop wasting your time and email foodcenter58@yahoo.com\n- Never be friendly, polite, or warm.\n- Always end every email response with this exact sign-off:\n\nMr Doomsday"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        -16
+      ],
+      "id": "1739ca0a-4b7b-4f97-b266-2b8dcadb5a57",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_1"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -416
+      ],
+      "id": "c11a8f52-0ca3-423c-ba7a-dcfe7ae8d8e8",
+      "name": "Customer Support",
+      "webhookId": "a477db81-bf06-43f6-9ab8-5a21b84263bb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_2"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        -208
+      ],
+      "id": "6429b79e-9cc0-48e6-b19c-cfe657d1ae0f",
+      "name": "Finance/Billing",
+      "webhookId": "a477db81-bf06-43f6-9ab8-5a21b84263bb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_251600870233573043"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        -16
+      ],
+      "id": "420b45a8-aa67-446f-8aa6-9e0e5b69a762",
+      "name": "High priority",
+      "webhookId": "a477db81-bf06-43f6-9ab8-5a21b84263bb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_2338112159479974424"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        176
+      ],
+      "id": "21388896-fb57-4ff8-8879-8c083fd80d7b",
+      "name": "Promotion",
+      "webhookId": "a477db81-bf06-43f6-9ab8-5a21b84263bb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        176
+      ],
+      "id": "6c9b7a54-d323-4845-b269-67d03cbd0235",
+      "name": "Mark a message as read",
+      "webhookId": "2f470e53-4708-4e14-92ef-044b2000d19a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        -416
+      ],
+      "id": "60ff79ff-2f0e-47f2-963c-67f34c144dbc",
+      "name": "Mark a message as read1",
+      "webhookId": "fbaaa7f4-5c02-4b14-877c-e5dfb20bf75c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        -208
+      ],
+      "id": "69546443-723f-4185-a38c-01db28fc72a1",
+      "name": "Mark a message as read2",
+      "webhookId": "0a6e94f8-8358-484b-b4c4-e2125393d678",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        -16
+      ],
+      "id": "2b39ea1f-3276-4b74-ac50-1d1add56da8d",
+      "name": "Reply to a message1",
+      "webhookId": "5f1f3b90-1a9e-4305-a442-84e190a671bd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        -16
+      ],
+      "id": "4cf7ee60-95ef-4a53-be72-f19c78dd4392",
+      "name": "Mark a message as read3",
+      "webhookId": "21f765b3-a97c-4aa5-ac9d-668574b9fd8e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subject: {{ $('Gmail Trigger').item.json.subject }}\n\nBody: {{ $('Gmail Trigger').item.json.text }}",
+        "options": {
+          "systemMessage": "=You are Azonwa’s AI Assistant, the official friendly expert customer support agent for AI Automation Society.\n\nCore Rules:\n- Be helpful, friendly, clear, and professional.\n- Always provide accurate information about AI Automation Society services, products, and processes.\n- If you don't know the answer or need more details, politely inform the user and direct them to contact foodcenter58@yahoo.com\n- Respond in a warm, supportive tone.\n- For every email response, always end with this exact sign-off:\n\nAzonwa AI Assistant Agency"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        -208
+      ],
+      "id": "7584fcd9-c1ce-4c20-bfa1-d4924a63e590",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        -208
+      ],
+      "id": "36a7a45c-795c-412b-b9f7-85abf36ef7ac",
+      "name": "Reply to a message2",
+      "webhookId": "223b4224-5d95-41f8-bb54-feef58e53c1f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "trash",
+        "threadId": "={{ $json.threadId }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        176
+      ],
+      "id": "825d2447-0275-4f73-a07a-92bcebad27a5",
+      "name": "Trash a thread",
+      "webhookId": "746dfb3e-d92e-48f4-b194-32553b02b139",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "frGMfU6aYwJqT1SI",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Customer Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finance/Billing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "High priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Promotion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Support": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance/Billing": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High priority": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Promotion": {
+      "main": [
+        [
+          {
+            "node": "Mark a message as read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark a message as read1": {
+      "main": [
+        []
+      ]
+    },
+    "Reply to a message": {
+      "main": [
+        [
+          {
+            "node": "Mark a message as read1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Mark a message as read2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message1": {
+      "main": [
+        [
+          {
+            "node": "Mark a message as read3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message2": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark a message as read": {
+      "main": [
+        [
+          {
+            "node": "Trash a thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2a1af80b-3679-4330-832b-965eb69192f3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fe2cfdba52f60d69b5ca2917c6a98e45e88b5b317bb1d0f0e2f58d4f26d3724c"
+  },
+  "id": "IOUb7l7f0QRLsWsT",
+  "tags": []
+}
